@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C-MED - Gestión de Medicación</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1976D2 0%, #fff 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #1976D2 0%, #1565C0 100%); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1em; opacity: 0.9; }
+        .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 30px; }
+        .menu-btn { padding: 20px; border: none; border-radius: 8px; font-size: 1.1em; font-weight: bold; cursor: pointer; transition: all 0.3s; color: white; }
+        .menu-btn.registrar { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .menu-btn.registrar:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(76, 175, 80, 0.3); }
+        .menu-btn.ver { background: linear-gradient(135deg, #2196F3, #1976D2); }
+        .menu-btn.ver:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(33, 150, 243, 0.3); }
+        .screen { display: none; padding: 30px; }
+        .screen.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        input, select, textarea { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1em; font-family: inherit; transition: border-color 0.3s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #1976D2; }
+        textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .btn { padding: 12px 24px; border: none; border-radius: 6px; font-size: 1em; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: #1976D2; color: white; width: 100%; }
+        .btn-primary:hover { background: #1565C0; }
+        .btn-secondary { background: #757575; color: white; margin-right: 10px; }
+        .btn-secondary:hover { background: #616161; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #f44336; color: white; padding: 6px 12px; font-size: 0.9em; }
+        .btn-small { padding: 8px 12px; font-size: 0.9em; margin: 5px 5px 5px 0; }
+        .button-group { margin-top: 20px; display: flex; gap: 10px; }
+        .record-card { background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 15px; border-left: 5px solid #1976D2; }
+        .record-header { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-bottom: 15px; cursor: pointer; }
+        .record-title { font-weight: bold; color: #333; }
+        .record-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+        .record-content { display: none; border-top: 1px solid #ddd; padding-top: 15px; margin-top: 15px; }
+        .record-content.active { display: block; }
+        .record-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; margin-bottom: 10px; font-size: 0.95em; }
+        .record-label { font-weight: 600; color: #1976D2; }
+        .date-picker-group { margin-bottom: 20px; }
+        .date-controls { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: flex-end; }
+        .message { padding: 15px; border-radius: 6px; margin-bottom: 20px; display: none; }
+        .message.show { display: block; }
+        .message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .empty-state { text-align: center; padding: 40px; color: #999; }
+        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } .menu { grid-template-columns: 1fr; } .record-row { grid-template-columns: 1fr; } .header h1 { font-size: 1.8em; } .date-controls { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 C-MED</h1>
+            <p>Sistema de Gestión de Medicación</p>
+        </div>
+
+        <div id="menuScreen" class="screen active">
+            <div class="menu">
+                <button class="menu-btn registrar" onclick="showScreen('registroScreen')">➕ Registrar Medicación</button>
+                <button class="menu-btn ver" onclick="showScreen('visualizarScreen')">📋 Ver Registros</button>
+            </div>
+        </div>
+
+        <div id="registroScreen" class="screen">
+            <h2 style="margin-bottom: 20px; color: #333;">Registrar Nueva Medicación</h2>
+            <div class="message" id="registroMessage"></div>
+            <form onsubmit="guardarMedicamento(event)">
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3 style="color: #1976D2; margin-bottom: 15px;">👤 Datos del Paciente</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nombre *</label>
+                            <input type="text" id="pacienteNombre" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Apellido *</label>
+                            <input type="text" id="pacienteApellido" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>DNI *</label>
+                        <input type="text" id="pacienteDNI" required>
+                    </div>
+                </div>
+
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3 style="color: #1976D2; margin-bottom: 15px;">💊 Medicación</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Categoría *</label>
+                            <select id="categoriaMedicamento" onchange="actualizarMedicamentos()" required>
+                                <option value="">Seleccionar categoría...</option>
+                                <option value="altos">Alto Costo</option>
+                                <option value="psico">Psicofármacos</option>
+                                <option value="antidoto">Antídotos</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Turno *</label>
+                            <select id="turno" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="Mañana">Mañana</option>
+                                <option value="Tarde">Tarde</option>
+                                <option value="Noche">Noche</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Medicamento *</label>
+                        <select id="nombreMedicamento" onchange="actualizarCamposEspeciales()" required>
+                            <option value="">Seleccionar medicamento...</option>
+                        </select>
+                    </div>
+
+                    <div id="camposEspeciales"></div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Fecha *</label>
+                            <input type="date" id="fecha" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Hora *</label>
+                            <input type="time" id="hora" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3 style="color: #1976D2; margin-bottom: 15px;">👨‍⚕️ Personal Médico</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Médico Indicador *</label>
+                            <input type="text" id="medicoIndicador" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Enfermera Administradora *</label>
+                            <input type="text" id="enfermeraAdministradora" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones (Opcional)</label>
+                    <textarea id="observaciones" placeholder="Notas adicionales..."></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">💾 Guardar Medicación</button>
+                    <button type="button" class="btn btn-secondary" onclick="showScreen('menuScreen')">← Volver</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="visualizarScreen" class="screen">
+            <h2 style="margin-bottom: 20px; color: #333;">📋 Registros de Medicación</h2>
+            <div class="date-picker-group">
+                <div class="date-controls">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="margin-bottom: 5px;">Filtrar por Fecha:</label>
+                        <input type="date" id="filtroFecha" onchange="filtrarRegistros()">
+                    </div>
+                    <button class="btn btn-success btn-small" onclick="limpiarFiltro()">🔄 Hoy</button>
+                    <button class="btn btn-secondary btn-small" onclick="showScreen('menuScreen')">← Volver</button>
+                </div>
+            </div>
+            <div style="margin-top: 20px; margin-bottom: 20px;">
+                <button class="btn btn-success" style="width: auto;" onclick="compartirPorWhatsApp()">📱 Compartir Todo por WhatsApp</button>
+            </div>
+            <div id="registrosContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const medicamentos = {
+            altos: {
+                "rtPA (Alteplasa)": { tipo: "alto", campos: ["peso", "frascos"] },
+                "Hemoderivados y Factores (Albumina)": { tipo: "alto", campos: ["frascos"] },
+                "Antídotos y Quelantes (Idarucizumab)": { tipo: "alto", campos: ["cantidad"] },
+                "Inmunoglobulinas Humana Normal": { tipo: "alto", campos: ["cantidad"] },
+                "Eritropoyetina": { tipo: "alto", campos: ["cantidad"] },
+                "Enoxaparina": { tipo: "alto", campos: ["cantidad"] },
+                "Terlipresina": { tipo: "alto", campos: ["cantidad"] },
+                "Lorazepam": { tipo: "alto", campos: ["cantidad"] },
+                "Otro medicamento (Alto Costo)": { tipo: "alto", campos: ["nombreCustom", "cantidad"] }
+            },
+            psico: {
+                "Midazolam": { tipo: "psico", campos: ["ampollas"] },
+                "Fentanilo": { tipo: "psico", campos: ["ampollas"] },
+                "Succinilcolina": { tipo: "psico", campos: ["ampollas"] },
+                "Atracurio": { tipo: "psico", campos: ["ampollas"] },
+                "Pancuronio": { tipo: "psico", campos: ["ampollas"] },
+                "Rocuronio": { tipo: "psico", campos: ["ampollas"] },
+                "Flumazenil": { tipo: "psico", campos: ["ampollas"] },
+                "Haloperidol": { tipo: "psico", campos: ["ampollas"] },
+                "Propofol": { tipo: "psico", campos: ["ampollas"] },
+                "Diazepam": { tipo: "psico", campos: ["ampollas"] },
+                "Tramadol": { tipo: "psico", campos: ["ampollas"] },
+                "Otro medicamento (Psicofármaco)": { tipo: "psico", campos: ["nombreCustom", "ampollas"] }
+            },
+            antidoto: {
+                "Suero Antiescorpión (Tityus Trivittatus)": { tipo: "antidoto", campos: ["codigoFrasco"] },
+                "Suero Antilatrodectus (Viuda Negra)": { tipo: "antidoto", campos: ["codigoFrasco"] },
+                "Suero Antiloxosceles (Araña Violinista)": { tipo: "antidoto", campos: ["codigoFrasco"] },
+                "Suero Antiofídico Polivalente (Yarará y Cascabel)": { tipo: "antidoto", campos: ["codigoFrasco"] }
+            }
+        };
+
+        function inicializar() {
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = hoy;
+            document.getElementById('filtroFecha').value = hoy;
+            cargarRegistros();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if (screenId === 'visualizarScreen') filtrarRegistros();
+        }
+
+        function actualizarMedicamentos() {
+            const categoria = document.getElementById('categoriaMedicamento').value;
+            const select = document.getElementById('nombreMedicamento');
+            select.innerHTML = '<option value="">Seleccionar medicamento...</option>';
+            if (categoria && medicamentos[categoria]) {
+                Object.keys(medicamentos[categoria]).forEach(med => {
+                    const option = document.createElement('option');
+                    option.value = med;
+                    option.textContent = med;
+                    select.appendChild(option);
+                });
+            }
+            document.getElementById('camposEspeciales').innerHTML = '';
+        }
+
+        function actualizarCamposEspeciales() {
+            const categoria = document.getElementById('categoriaMedicamento').value;
+            const nombreMed = document.getElementById('nombreMedicamento').value;
+            const container = document.getElementById('camposEspeciales');
+            container.innerHTML = '';
+            if (!categoria || !nombreMed) return;
+            const med = medicamentos[categoria][nombreMed];
+            if (!med) return;
+            let html = '';
+            med.campos.forEach(campo => {
+                if (campo === 'peso') {
+                    html += '<div class="form-group"><label>Peso Estimado del Paciente (kg) *</label><input type="number" id="pesoEstimado" placeholder="Ej: 70" required></div>';
+                } else if (campo === 'frascos') {
+                    html += '<div class="form-group"><label>Cantidad de Frascos *</label><select id="cantidadFrascos" required><option value="">Seleccionar...</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>';
+                } else if (campo === 'ampollas') {
+                    html += '<div class="form-group"><label>Cantidad de Ampollas *</label><select id="cantidadAmpollas" required><option value="">Seleccionar...</option>' + Array.from({length: 20}, (_, i) => `<option value="${i+1}">${i+1} amp</option>`).join('') + '</select></div>';
+                } else if (campo === 'codigoFrasco') {
+                    html += '<div class="form-group"><label>Código del Frasco Utilizado *</label><input type="text" id="codigoFrasco" placeholder="Ej: FR-2024-001" required></div>';
+                } else if (campo === 'nombreCustom') {
+                    html += '<div class="form-group"><label>Nombre del Medicamento *</label><input type="text" id="nombreCustom" placeholder="Ingresa el nombre del medicamento" required></div>';
+                } else if (campo === 'cantidad') {
+                    html += '<div class="form-group"><label>Cantidad *</label><input type="text" id="cantidadGeneral" placeholder="Ej: 2 frascos, 1 ampolla, etc." required></div>';
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        function guardarMedicamento(e) {
+            e.preventDefault();
+            const categoria = document.getElementById('categoriaMedicamento').value;
+            const nombreMed = document.getElementById('nombreMedicamento').value;
+            let datosCampos = {};
+            if (document.getElementById('pesoEstimado')) datosCampos.peso = document.getElementById('pesoEstimado').value;
+            if (document.getElementById('cantidadFrascos')) datosCampos.frascos = document.getElementById('cantidadFrascos').value;
+            if (document.getElementById('cantidadAmpollas')) datosCampos.ampollas = document.getElementById('cantidadAmpollas').value;
+            if (document.getElementById('codigoFrasco')) datosCampos.codigoFrasco = document.getElementById('codigoFrasco').value;
+            if (document.getElementById('nombreCustom')) datosCampos.nombreCustom = document.getElementById('nombreCustom').value;
+            if (document.getElementById('cantidadGeneral')) datosCampos.cantidad = document.getElementById('cantidadGeneral').value;
+
+            const medicamento = {
+                id: Date.now(),
+                fecha: document.getElementById('fecha').value,
+                turno: document.getElementById('turno').value,
+                tipo: categoria,
+                nombre_medicamento: datosCampos.nombreCustom || nombreMed,
+                cantidad: datosCampos.cantidad || datosCampos.ampollas || datosCampos.frascos || 'N/A',
+                paciente_nombre: document.getElementById('pacienteNombre').value,
+                paciente_apellido: document.getElementById('pacienteApellido').value,
+                paciente_dni: document.getElementById('pacienteDNI').value,
+                medico_indicador: document.getElementById('medicoIndicador').value,
+                enfermera_administradora: document.getElementById('enfermeraAdministradora').value,
+                hora_administracion: document.getElementById('hora').value,
+                observaciones: document.getElementById('observaciones').value,
+                datosCampos: datosCampos,
+                created_at: new Date().toISOString()
+            };
+
+            let registros = JSON.parse(localStorage.getItem('medicamentos')) || [];
+            registros.push(medicamento);
+            localStorage.setItem('medicamentos', JSON.stringify(registros));
+            mostrarMensaje('✓ Medicación guardada correctamente', 'success', 'registroMessage');
+            document.querySelector('form').reset();
+            document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+            document.getElementById('camposEspeciales').innerHTML = '';
+            setTimeout(() => showScreen('menuScreen'), 1500);
+        }
+
+        function cargarRegistros() {
+            const registros = JSON.parse(localStorage.getItem('medicamentos')) || [];
+            return registros.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        }
+
+        function filtrarRegistros() {
+            const fecha = document.getElementById('filtroFecha').value;
+            const registros = cargarRegistros();
+            const filtrados = registros.filter(r => r.fecha === fecha);
+            const container = document.getElementById('registrosContainer');
+            if (filtrados.length === 0) {
+                container.innerHTML = '<div class="empty-state">No hay registros para esta fecha</div>';
+                return;
+            }
+            container.innerHTML = filtrados.map(r => {
+                let camposEspecialesHTML = '';
+                if (r.datosCampos) {
+                    if (r.datosCampos.peso) camposEspecialesHTML += `<div class="record-row"><span class="record-label">⚖️ Peso Estimado:</span><span>${r.datosCampos.peso} kg</span></div>`;
+                    if (r.datosCampos.frascos) camposEspecialesHTML += `<div class="record-row"><span class="record-label">🔬 Frascos Utilizados:</span><span>${r.datosCampos.frascos}</span></div>`;
+                    if (r.datosCampos.ampollas) camposEspecialesHTML += `<div class="record-row"><span class="record-label">💉 Ampollas:</span><span>${r.datosCampos.ampollas} amp</span></div>`;
+                    if (r.datosCampos.codigoFrasco) camposEspecialesHTML += `<div class="record-row"><span class="record-label">📦 Código Frasco:</span><span>${r.datosCampos.codigoFrasco}</span></div>`;
+                }
+                return `<div class="record-card"><div class="record-header" onclick="this.nextElementSibling.classList.toggle('active')"><div class="record-title">${r.paciente_nombre} ${r.paciente_apellido} - ${r.nombre_medicamento}</div><div class="record-actions"><button type="button" class="btn btn-success btn-small" onclick="event.stopPropagation(); copiarAlPortapapeles('${escaparComillas(JSON.stringify(r))}')">📋 Copiar</button><button type="button" class="btn btn-primary btn-small" onclick="event.stopPropagation(); compartirWhatsApp('${escaparComillas(JSON.stringify(r))}')">📱 WhatsApp</button><button type="button" class="btn btn-danger btn-small" onclick="event.stopPropagation(); eliminarRegistro(${r.id})">🗑️ Eliminar</button></div></div><div class="record-content"><div class="record-row"><span class="record-label">📅 Fecha:</span><span>${r.fecha} ${r.hora}</span></div><div class="record-row"><span class="record-label">👤 Paciente:</span><span>${r.paciente_nombre} ${r.paciente_apellido}</span></div><div class="record-row"><span class="record-label">🆔 DNI:</span><span>${r.paciente_dni}</span></div><div class="record-row"><span class="record-label">💊 Medicamento:</span><span>${r.nombre_medicamento}</span></div><div class="record-row"><span class="record-label">📦 Tipo:</span><span>${r.tipo}</span></div><div class="record-row"><span class="record-label">📊 Cantidad:</span><span>${r.cantidad}</span></div>${camposEspecialesHTML}<div class="record-row"><span class="record-label">🕐 Turno:</span><span>${r.turno}</span></div><div class="record-row"><span class="record-label">👨‍⚕️ Médico:</span><span>${r.medico_indicador}</span></div><div class="record-row"><span class="record-label">👩‍⚕️ Enfermera:</span><span>${r.enfermera_administradora}</span></div>${r.observaciones ? `<div class="record-row"><span class="record-label">📝 Observaciones:</span><span>${r.observaciones}</span></div>` : ''}</div></div>`;
+            }).join('');
+        }
+
+        function limpiarFiltro() {
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('filtroFecha').value = hoy;
+            filtrarRegistros();
+        }
+
+        function eliminarRegistro(id) {
+            if (!confirm('¿Eliminar este registro?')) return;
+            let registros = JSON.parse(localStorage.getItem('medicamentos')) || [];
+            registros = registros.filter(r => r.id !== id);
+            localStorage.setItem('medicamentos', JSON.stringify(registros));
+            filtrarRegistros();
+        }
+
+        function copiarAlPortapapeles(jsonStr) {
+            const r = JSON.parse(jsonStr);
+            const texto = `REGISTRO DE MEDICACIÓN\n═════════════════════════════\n📅 Fecha: ${r.fecha} ${r.hora}\n👤 Paciente: ${r.paciente_nombre} ${r.paciente_apellido}\n🆔 DNI: ${r.paciente_dni}\n💊 Medicamento: ${r.nombre_medicamento}\n📦 Tipo: ${r.tipo}\n📊 Cantidad: ${r.cantidad}\n🕐 Turno: ${r.turno}\n👨‍⚕️ Médico: ${r.medico_indicador}\n👩‍⚕️ Enfermera: ${r.enfermera_administradora}\n${r.observaciones ? `📝 Observaciones: ${r.observaciones}` : ''}`;
+            navigator.clipboard.writeText(texto).then(() => alert('✓ Copiado al portapapeles'));
+        }
+
+        function compartirWhatsApp(jsonStr) {
+            const r = JSON.parse(jsonStr);
+            const texto = `*REGISTRO DE MEDICACIÓN*\n━━━━━━━━━━━━━━━━━━━━━━━\n📅 *Fecha:* ${r.fecha} ${r.hora}\n👤 *Paciente:* ${r.paciente_nombre} ${r.paciente_apellido}\n🆔 *DNI:* ${r.paciente_dni}\n💊 *Medicamento:* ${r.nombre_medicamento}\n📦 *Tipo:* ${r.tipo}\n📊 *Cantidad:* ${r.cantidad}\n🕐 *Turno:* ${r.turno}\n👨‍⚕️ *Médico:* ${r.medico_indicador}\n👩‍⚕️ *Enfermera:* ${r.enfermera_administradora}\n${r.observaciones ? `📝 *Observaciones:* ${r.observaciones}` : ''}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        function compartirPorWhatsApp() {
+            const fecha = document.getElementById('filtroFecha').value;
+            const registros = cargarRegistros();
+            const filtrados = registros.filter(r => r.fecha === fecha);
+            if (filtrados.length === 0) { alert('No hay registros para compartir'); return; }
+            let texto = `*RESUMEN DE MEDICACIÓN - ${fecha}*\n━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            filtrados.forEach((r, i) => {
+                texto += `*[${i+1}] ${r.paciente_nombre} ${r.paciente_apellido}*\n💊 ${r.nombre_medicamento} (${r.tipo})\n📊 Cantidad: ${r.cantidad}\n🕐 ${r.hora} - ${r.turno}\n👨‍⚕️ Dr: ${r.medico_indicador}\n👩‍⚕️ Enf: ${r.enfermera_administradora}\n${r.observaciones ? `📝 ${r.observaciones}\n` : ''}\n`;
+            });
+            window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        function mostrarMensaje(texto, tipo, elementId) {
+            const el = document.getElementById(elementId);
+            el.textContent = texto;
+            el.className = `message ${tipo} show`;
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function escaparComillas(str) {
+            return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        inicializar();
+    </script>
+</body>
+</html>
