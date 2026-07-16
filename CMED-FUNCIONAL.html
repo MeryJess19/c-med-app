@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C-MED</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial;background:#1976D2;min-height:100vh;padding:20px}
+        .container{max-width:900px;margin:0 auto;background:white;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.2);padding:20px}
+        .header{background:#1976D2;color:white;padding:20px;border-radius:10px;text-align:center;margin-bottom:20px}
+        .header h1{font-size:28px;margin:0}
+        .menu{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
+        .btn{padding:15px;border:none;border-radius:8px;cursor:pointer;font-size:16px;font-weight:bold;color:white;width:100%}
+        .btn-green{background:#4CAF50}
+        .btn-blue{background:#2196F3}
+        .btn:hover{opacity:0.9}
+        .screen{display:none}
+        .screen.active{display:block}
+        .form-group{margin-bottom:15px}
+        label{display:block;margin-bottom:5px;font-weight:bold}
+        input,select,textarea{width:100%;padding:10px;border:2px solid #ddd;border-radius:5px;font-family:Arial}
+        textarea{min-height:80px;resize:vertical}
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .record-item{background:#f5f5f5;border-left:5px solid #1976D2;padding:15px;margin-bottom:10px;border-radius:5px;cursor:pointer}
+        .record-title{font-weight:bold;margin-bottom:5px}
+        .record-details{display:none;margin-top:10px;padding-top:10px;border-top:1px solid #ddd}
+        .record-details.show{display:block}
+        .btn-small{padding:5px 10px;font-size:13px;margin:3px}
+        .msg{padding:10px;margin:10px 0;border-radius:5px;display:none}
+        .msg.show{display:block}
+        .success{background:#d4edda;color:#155724}
+        .error{background:#f8d7da;color:#721c24}
+        .empty{text-align:center;color:#999;padding:40px}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 C-MED - Gestin de Medicacion</h1>
+        </div>
+
+        <div id="menuScreen" class="screen active">
+            <div class="menu">
+                <button class="btn btn-green" onclick="mostrarPantalla('registroScreen')">Registrar Medicacion</button>
+                <button class="btn btn-blue" onclick="mostrarPantalla('visorScreen')">Ver Registros</button>
+            </div>
+        </div>
+
+        <div id="registroScreen" class="screen">
+            <h2>Registrar Medicacion</h2>
+            <div class="msg" id="msgRegistro"></div>
+            <form onsubmit="guardar(event)">
+                <h3>Paciente</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="pacNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Apellido</label>
+                        <input type="text" id="pacApellido" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>DNI</label>
+                    <input type="text" id="pacDNI" required>
+                </div>
+
+                <h3>Medicacion</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select id="categoria" onchange="actualizarMeds()" required>
+                            <option value="">Seleccionar</option>
+                            <option value="altos">Alto Costo</option>
+                            <option value="psico">Psicofarmaco</option>
+                            <option value="antidoto">Antidoto</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Turno</label>
+                        <select id="turno" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Manana">Manana</option>
+                            <option value="Tarde">Tarde</option>
+                            <option value="Noche">Noche</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Medicamento</label>
+                    <select id="medicamento" required>
+                        <option value="">Seleccionar categoria primero</option>
+                    </select>
+                </div>
+
+                <div id="camposExtras"></div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" id="fecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Hora</label>
+                        <input type="time" id="hora" required>
+                    </div>
+                </div>
+
+                <h3>Personal</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Medico</label>
+                        <input type="text" id="medico" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Enfermera</label>
+                        <input type="text" id="enfermera" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-green" style="margin-right:10px;">Guardar</button>
+                <button type="button" class="btn btn-blue" onclick="mostrarPantalla('menuScreen')">Volver</button>
+            </form>
+        </div>
+
+        <div id="visorScreen" class="screen">
+            <h2>Registros</h2>
+            <div class="form-group">
+                <label>Filtrar por fecha:</label>
+                <input type="date" id="filtroFecha" onchange="filtrar()">
+                <button class="btn btn-green" style="margin-top:5px;" onclick="fechaHoy()">Hoy</button>
+                <button class="btn btn-blue" style="margin-top:5px;" onclick="mostrarPantalla('menuScreen')">Volver</button>
+                <button class="btn btn-green" style="margin-top:5px;" onclick="compartirWhatsAppTodo()">Compartir Todo por WhatsApp</button>
+            </div>
+            <div id="registrosLista"></div>
+        </div>
+    </div>
+
+    <script>
+        const meds = {
+            altos: ["rtPA (Alteplasa)","Hemoderivados (Albumina)","Idarucizumab","Inmunoglobulinas","Eritropoyetina","Enoxaparina","Terlipresina","Lorazepam"],
+            psico: ["Midazolam","Fentanilo","Succinilcolina","Atracurio","Pancuronio","Rocuronio","Flumazenil","Haloperidol","Propofol","Diazepam","Tramadol"],
+            antidoto: ["Suero Antiescorpion","Suero Antilatrodectus","Suero Antiloxosceles","Suero Antiofdico"]
+        };
+
+        function iniciar(){
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = hoy;
+            document.getElementById('filtroFecha').value = hoy;
+        }
+
+        function mostrarPantalla(id){
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'visorScreen') filtrar();
+        }
+
+        function actualizarMeds(){
+            const cat = document.getElementById('categoria').value;
+            const sel = document.getElementById('medicamento');
+            sel.innerHTML = '<option value="">Seleccionar</option>';
+            if(cat && meds[cat]){
+                meds[cat].forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    sel.appendChild(opt);
+                });
+            }
+            document.getElementById('camposExtras').innerHTML = '';
+        }
+
+        function guardar(e){
+            e.preventDefault();
+            const datos = {
+                id: Date.now(),
+                pacNombre: document.getElementById('pacNombre').value,
+                pacApellido: document.getElementById('pacApellido').value,
+                pacDNI: document.getElementById('pacDNI').value,
+                categoria: document.getElementById('categoria').value,
+                medicamento: document.getElementById('medicamento').value,
+                turno: document.getElementById('turno').value,
+                fecha: document.getElementById('fecha').value,
+                hora: document.getElementById('hora').value,
+                medico: document.getElementById('medico').value,
+                enfermera: document.getElementById('enfermera').value,
+                observaciones: document.getElementById('observaciones').value
+            };
+            let registros = JSON.parse(localStorage.getItem('registrosMed')) || [];
+            registros.push(datos);
+            localStorage.setItem('registrosMed', JSON.stringify(registros));
+            mostrarMsg('Guardado correctamente', 'success', 'msgRegistro');
+            document.querySelector('form').reset();
+            document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+            setTimeout(() => mostrarPantalla('menuScreen'), 1500);
+        }
+
+        function filtrar(){
+            const fecha = document.getElementById('filtroFecha').value;
+            let registros = JSON.parse(localStorage.getItem('registrosMed')) || [];
+            registros = registros.filter(r => r.fecha === fecha);
+            registros.sort((a,b) => new Date(b.id) - new Date(a.id));
+            const html = registros.length === 0 ? '<div class="empty">Sin registros</div>' : registros.map(r => `
+                <div class="record-item" onclick="this.querySelector('.record-details').classList.toggle('show')">
+                    <div class="record-title">${r.pacNombre} ${r.pacApellido} - ${r.medicamento}</div>
+                    <div class="record-details">
+                        <p><b>Fecha:</b> ${r.fecha} ${r.hora}</p>
+                        <p><b>Paciente:</b> ${r.pacNombre} ${r.pacApellido}</p>
+                        <p><b>DNI:</b> ${r.pacDNI}</p>
+                        <p><b>Categoria:</b> ${r.categoria}</p>
+                        <p><b>Medicamento:</b> ${r.medicamento}</p>
+                        <p><b>Turno:</b> ${r.turno}</p>
+                        <p><b>Medico:</b> ${r.medico}</p>
+                        <p><b>Enfermera:</b> ${r.enfermera}</p>
+                        ${r.observaciones ? '<p><b>Observaciones:</b> ' + r.observaciones + '</p>' : ''}
+                        <button class="btn btn-green btn-small" onclick="event.stopPropagation(); copiar('${btoa(JSON.stringify(r))}')">Copiar</button>
+                        <button class="btn btn-blue btn-small" onclick="event.stopPropagation(); compartirWA('${btoa(JSON.stringify(r))}')">WhatsApp</button>
+                        <button class="btn btn-blue btn-small" onclick="event.stopPropagation(); eliminar(${r.id})">Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('registrosLista').innerHTML = html;
+        }
+
+        function copiar(b64){
+            const r = JSON.parse(atob(b64));
+            const txt = `MEDICACION\nPaciente: ${r.pacNombre} ${r.pacApellido}\nDNI: ${r.pacDNI}\nMedicamento: ${r.medicamento}\nFecha: ${r.fecha} ${r.hora}\nMedico: ${r.medico}\nEnfermera: ${r.enfermera}`;
+            navigator.clipboard.writeText(txt);
+            alert('Copiado');
+        }
+
+        function compartirWA(b64){
+            const r = JSON.parse(atob(b64));
+            const txt = `*MEDICACION*\nPaciente: ${r.pacNombre} ${r.pacApellido}\nDNI: ${r.pacDNI}\nMedicamento: ${r.medicamento}\nFecha: ${r.fecha} ${r.hora}\nMedico: ${r.medico}\nEnfermera: ${r.enfermera}`;
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+        }
+
+        function compartirWhatsAppTodo(){
+            const fecha = document.getElementById('filtroFecha').value;
+            let registros = JSON.parse(localStorage.getItem('registrosMed')) || [];
+            registros = registros.filter(r => r.fecha === fecha);
+            if(registros.length === 0) { alert('Sin registros'); return; }
+            let txt = 'RESUMEN MEDICACIONES ' + fecha + '\n\n';
+            registros.forEach((r,i) => {
+                txt += (i+1) + '. ' + r.pacNombre + ' ' + r.pacApellido + ' - ' + r.medicamento + ' (' + r.turno + ')\n';
+            });
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+        }
+
+        function eliminar(id){
+            if(!confirm('Eliminar?')) return;
+            let registros = JSON.parse(localStorage.getItem('registrosMed')) || [];
+            registros = registros.filter(r => r.id !== id);
+            localStorage.setItem('registrosMed', JSON.stringify(registros));
+            filtrar();
+        }
+
+        function fechaHoy(){
+            document.getElementById('filtroFecha').value = new Date().toISOString().split('T')[0];
+            filtrar();
+        }
+
+        function mostrarMsg(txt, tipo, id){
+            const el = document.getElementById(id);
+            el.textContent = txt;
+            el.className = 'msg ' + tipo + ' show';
+            setTimeout(() => el.classList.remove('show'), 2000);
+        }
+
+        iniciar();
+    </script>
+</body>
+</html>
